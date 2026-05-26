@@ -24,7 +24,11 @@ dependencies {
 
     // Persistence
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    implementation("org.flywaydb:flyway-core")
+
+    // Spring Boot 4 changed Flyway integration: flyway-core alone no longer
+    // triggers auto-configuration. The starter is now required for migrations
+    // to run automatically at startup.
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
 
@@ -35,18 +39,24 @@ dependencies {
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 
     // --- Test ---
+    // Spring Boot 4 introduced RestTestClient as the modern fluent API for
+    // integration tests, replacing TestRestTemplate which is heading toward
+    // deprecation. Requires two extra deps (resttestclient + restclient).
+    // We avoid RestAssured: it depends on Groovy 3 which has known
+    // incompatibilities with Java 24+ (NPE in Class.isAssignableFrom from
+    // the Groovy metaclass cache).
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-resttestclient")
+    testImplementation("org.springframework.boot:spring-boot-restclient")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
-    testImplementation("org.testcontainers:junit-jupiter")
-    testImplementation("org.testcontainers:postgresql")
-    testImplementation("io.rest-assured:rest-assured")
+    // Testcontainers 2.0 renamed all module artifacts to use the `testcontainers-` prefix.
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    // Java 25 + virtual threads play nicely with parallel execution,
-    // but keep tests sequential for now — predictability over speed.
 }
 
 tasks.withType<JavaCompile> {
