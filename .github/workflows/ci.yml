@@ -17,11 +17,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 25
+      # Gradle 8.14 only supports running on Java <=24, but the project
+      # toolchain targets Java 25. Install both: the last `java-version` in
+      # the list becomes JAVA_HOME (so Gradle runs on 21), and the action
+      # exports JAVA_HOME_25_X64 / JAVA_HOME_21_X64 for toolchain discovery.
+      - name: Set up JDK 25 (toolchain) and JDK 21 (Gradle runtime)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 25
+          java-version: |
+            25
+            21
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -30,7 +36,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
       - name: Run check
-        run: ./gradlew check --no-daemon --stacktrace
+        run: ./gradlew check --no-daemon --stacktrace -Porg.gradle.java.installations.fromEnv=JAVA_HOME_25_X64,JAVA_HOME_21_X64
 
       - name: Upload test reports
         if: failure()
